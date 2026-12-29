@@ -1,5 +1,5 @@
 // Changer VERSION à chaque mise à jour de l'appli.
-const VERSION = 'boxe-21';
+const VERSION = 'boxe-22';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'barlow-600.woff2', 'barlow-800.woff2', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(
   caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})))).then(() => self.skipWaiting())));

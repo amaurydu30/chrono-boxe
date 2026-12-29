@@ -72,7 +72,7 @@ nav [aria-current=page]{color:light-dark(var(--blue),#9dbdff)}
 .st small{display:block;font-size:17px;color:var(--soft);overflow-wrap:anywhere}
 .st.ex{grid-template-columns:1fr auto}.st .play{background:var(--red);color:#fff;min-height:48px}
 .sg{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}.sg:empty{display:none}.ln .sg button{padding:0 14px;height:44px;font-size:19px;background:var(--bg);color:var(--ink);border:2px solid var(--red)}.ln.d .sg button{border-color:#5b86e6}.ln.c .sg button{border-color:var(--yellow)}
-#lib{border-block:1px solid var(--line);margin-top:14px;padding-block:14px}#lib h3{margin:0 0 8px;font-size:22px;font-weight:800}
+
 .ln label{line-height:1.1}.to button{line-height:1.1;padding-block:6px!important;overflow-wrap:anywhere}
 .to{display:grid;grid-template-columns:.8fr 1.1fr 1.2fr;gap:6px;margin-top:8px}.to button,.mine button{background:var(--red);color:#fff;padding:0 6px}.to .d,.mine .d{background:var(--blue)}.to .c,.mine .c{background:var(--yellow);color:#1b1400}
 .to [aria-pressed=false]{background:var(--key);color:var(--soft)}
@@ -214,9 +214,6 @@ dialog input[type=checkbox]{flex:none;width:28px;height:28px;accent-color:var(--
    <div class="ln c"><label for="c-c">Déplacement</label><input type="text" id="c-c" maxlength="40" autocomplete="off" autocorrect="off" enterkeyhint="done"><button data-c="c" aria-label="Ajouter le déplacement">+</button><div class="sg" id="g-c"></div></div>
    <div id="combo"></div><p class="nb" id="c-h"></p>
    <div id="c-tools"><button id="c-l" aria-label="Avancer d'une place"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button><button id="c-r" aria-label="Reculer d'une place"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button><button id="c-x">Retirer</button></div>
-   <div id="lib"><h3>Enregistrer une action</h3><input type="text" id="m-t" maxlength="40" placeholder="Écris une action à enregistrer" aria-label="Action à enregistrer" autocomplete="off" autocorrect="off" enterkeyhint="done">
-    <p class="nb">Puis choisis où la ranger :</p><div class="to"><button class="a" data-m="a">Coup</button><button class="d" data-m="d">Parade et esquive</button><button class="c" data-m="c">Déplacement</button></div>
-    <p class="nb" id="m-h" role="status"></p></div>
 </div></div>
  <div class="acts"><p class="nb" id="k-h" role="status" style="margin:0"></p><div class="two" id="d-two"><button class="pri" id="d-ok">Ajouter</button><button id="d-save">Enregistrer l'exercice</button></div><div class="two" id="d-ex"><button id="d-dup">Dupliquer</button><button id="d-del">Supprimer</button></div><button data-x>Annuler</button></div></dialog>
 <dialog id="dmove"><h2 id="a-t" tabindex="-1" autofocus></h2><input type="text" id="a-n" maxlength="40" placeholder="Nom de l'action" aria-label="Nom de l'action" autocomplete="off" autocorrect="off" enterkeyhint="done">
@@ -228,9 +225,13 @@ dialog input[type=checkbox]{flex:none;width:28px;height:28px;accent-color:var(--
 const $=i=>document.getElementById(i), KEY='chrono-boxe-v1';
 const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 const long=s=>{s=Math.round(s);const m=Math.floor(s/60),r=s%60;return m?m+' min'+(r?' '+r+' s':''):r+' s'};
-let S={mode:'spar',prep:10,warn:10,loud:true,spar:{work:180,rest:60,n:3},free:{work:180},trains:[],exos:[],moves:[],v:3,
+let S={mode:'spar',prep:10,warn:10,loud:true,spar:{work:180,rest:60,n:3},free:{work:180},trains:[],exos:[],moves:[],v:4,
  sets:{spar:[{name:'Amateur',work:180,rest:60,n:3},{name:'Court',work:120,rest:60,n:3},{name:'Pro',work:180,rest:60,n:12}],
        free:[{name:'1 minute',work:60},{name:'3 minutes',work:180},{name:'5 minutes',work:300}]}};
+// Lien entre un exercice (id) et les étapes de séance qui l'utilisent (x : id de l'exercice)
+const clone=x=>JSON.parse(JSON.stringify(x));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const core=x=>JSON.stringify([x.t,x.d,x.txt,(x.combo||[]).map(c=>[c.k,c.m]),x.g||0,x.p||0,x.i||2]);
 let saved=null;
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o){saved=o.run;delete o.run;
  if(!o.v){ // ancien chrono libre avec repos : on garde ceux de l'utilisateur, sans le repos
@@ -240,6 +241,10 @@ try{const o=JSON.parse(localStorage.getItem(KEY));if(o){saved=o.run;delete o.run
   const fix=x=>{if(x.k==='c')x.k='a'},all=[...(o.exos||[]),...(o.trains||[]).flatMap(t=>t.steps)];
   all.forEach(x=>(x.combo||[]).forEach(fix));(o.moves||[]).forEach(fix);
   if(o.moves)o.moves=o.moves.filter((x,i,a)=>a.findIndex(y=>y.k===x.k&&y.m.toLowerCase()===x.m.toLowerCase())===i);o.v=3}
+ if(o.v<4){ // les étapes identiques à un exercice enregistré lui sont maintenant liées
+  for(const e of o.exos||[])e.id=uid();
+  for(const x of(o.trains||[]).flatMap(t=>t.steps)){const e=(o.exos||[]).find(e=>core(e)===core(x));if(e)x.x=e.id}
+  o.v=4}
  S={...S,...o}}}catch(e){}
 let R=null;
 let lost=false;
@@ -381,7 +386,11 @@ function trains(){
 }
 $('t-q').oninput=()=>trains();
 $('trains').onclick=e=>{const b=e.target.closest('button');if(!b)return;b.dataset.e?edit(S.trains[b.dataset.e]):start('train',S.trains[b.dataset.g].steps)};
-// Exercices : des étapes d'action gardées à part. Les ajouter à un entraînement en fait une copie.
+// Exercices : des étapes d'action gardées à part. Une étape ajoutée depuis un exercice lui reste liée :
+// modifier l'exercice met à jour toutes les séances. Modifier l'étape dans une séance la détache.
+const steps=()=>S.trains.flatMap(t=>t.steps);
+const linked=e=>{const{id,...x}=clone(e);return{...x,x:id}};
+function sync(e){const l=steps().filter(x=>x.x===e.id);for(const x of l)Object.assign(x,linked(e));return l.length}
 const mots=q=>plain(q).split(/\s+/).filter(Boolean);
 const plain=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function found(q){const w=mots(q);return S.exos.map((x,k)=>[x,k]).filter(([x])=>{const h=plain(x.txt+' '+coups(x));return w.every(y=>h.includes(y))}).sort((a,b)=>a[0].txt.localeCompare(b[0].txt,'fr',{numeric:true}))}
@@ -393,7 +402,7 @@ function fill(list,q){
 function exos(){fill('exos','x-q');$('x-none').hidden=S.exos.length>0}
 $('x-q').oninput=exos;$('d-q').oninput=()=>fill('d-list','d-q');
 $('exos').onclick=e=>{const b=e.target.closest('button');if(!b)return;b.dataset.p?start('train',[S.exos[b.dataset.p]]):sheet(+b.dataset.xK,true)};
-$('d-list').onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=JSON.parse(JSON.stringify(S.exos[b.dataset.xK]));at<0?T.steps.push(x):T.steps[at]=x;$('dstep').close();draw();if(at<0)$('e-add').scrollIntoView({block:'center'})};
+$('d-list').onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=linked(S.exos[b.dataset.xK]);at<0?T.steps.push(x):T.steps[at]=x;$('dstep').close();draw();if(at<0)$('e-add').scrollIntoView({block:'center'})};
 let sub='t';
 function part(p){sub=p;$('b-t').hidden=p!=='t';$('b-x').hidden=p!=='x';$('s-t').setAttribute('aria-pressed',p==='t');$('s-x').setAttribute('aria-pressed',p==='x');$('plus').setAttribute('aria-label',p==='t'?'Créer un entraînement':'Créer un exercice');if(p==='x')exos()}
 $('s-t').onclick=()=>part('t');$('s-x').onclick=()=>part('x');
@@ -437,13 +446,14 @@ function chips(){if(sel>=combo.length)sel=-1;const on=sel>=0;
  $('combo').innerHTML=combo.map((c,k)=>`<button class="${c.k}" data-r="${k}" aria-pressed="${k===sel}">${esc(c.m)}</button>`).join('');
  $('c-tools').hidden=!on;$('c-l').disabled=sel===0;$('c-r').disabled=sel===combo.length-1;
  $('c-h').textContent=combo.length?(combo.length>1?'Appuie longtemps sur une action et glisse-la pour la changer de place. ':'')+(on?'':'Touche-la pour la retirer.'):'Écris une action puis touche + : elle se met à la suite.'}
-function addc(k){const e=$('c-'+k),m=e.value.trim();if(m){combo.push({k,m});e.value='';$('g-'+k).innerHTML='';chips()}return m}
+// Toute action ajoutée à une combinaison entre aussi dans le tableau d'actions, sans doublon
+function addc(k){const e=$('c-'+k),m=e.value.trim();if(m){combo.push({k,m});if(!S.moves.some(x=>x.k===k&&plain(x.m)===plain(m))){S.moves.push({k,m});store()}e.value='';$('g-'+k).innerHTML='';chips()}return m}
 let L,exo=false;
 function libhint(){$('d-lh').textContent=!S.exos.length?"Aucun exercice enregistré pour l'instant. Touche « Enregistrer l'exercice » en créant un exercice pour le retrouver ici.":at>=0?'Touche un exercice pour remplacer cette étape.':"Touche un exercice pour l'ajouter à la séance.";}
 function sheet(k,ex=false){at=k;exo=ex;L=ex?S.exos:T.steps;const x=L[k];
  $('d-t').textContent=ex?(x?'Modifier l\'exercice':'Créer un exercice'):x?'Modifier l\'étape':'Ajouter une étape';$('d-ok').textContent=ex?"Enregistrer l'exercice":x?'Valider':'Ajouter à la séance';
  $('kind').hidden=ex;$('k-work').textContent=x?'Exercice':'Nouvel exercice';libhint();kept=null;$('k-h').textContent='';$('d-q').value='';fill('d-list','d-q');$('d-ex').hidden=!x;
- $('txt').value=x?x.txt:'';times=ex?{work:60}:{work:lastd('work'),rest:lastd('rest')};if(x)times[x.t]=x.d;setd(x?x.d:60);combo=x&&x.combo?x.combo.map(c=>({...c})):[];for(const c of'adc'){$('c-'+c).value='';$('g-'+c).innerHTML=''}$('m-t').value='';$('m-h').textContent='';sel=-1;chips();sg={g:x&&x.g||0,p:x&&x.p||0,i:x&&x.i||2};sgshow();pick(ex?'work':x?x.t:S.exos.length?'lib':'work');$('d-l').textContent=ex?"Nom de l'exercice":"Titre de l'exercice";$('dstep').showModal();$('dstep').scrollTop=0}
+ $('txt').value=x?x.txt:'';times=ex?{work:60}:{work:lastd('work'),rest:lastd('rest')};if(x)times[x.t]=x.d;setd(x?x.d:60);combo=x&&x.combo?x.combo.map(c=>({...c})):[];for(const c of'adc'){$('c-'+c).value='';$('g-'+c).innerHTML=''}sel=-1;chips();sg={g:x&&x.g||0,p:x&&x.p||0,i:x&&x.i||2};sgshow();pick(ex?'work':x?x.t:S.exos.length?'lib':'work');$('d-l').textContent=ex?"Nom de l'exercice":"Titre de l'exercice";$('dstep').showModal();$('dstep').scrollTop=0}
 const lastd=t=>{const p=T.steps.filter(x=>x.t===t).pop();return p?p.d:t==='work'?60:30};
 for(const t of['work','rest','lib'])$('k-'+t).onclick=()=>{if(kind!=='lib')times[kind]=dv;pick(t);$('dstep').scrollTop=0};
 for(const c of'adc')$('c-'+c).onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();addc(c)}};
@@ -491,10 +501,6 @@ function hints(k){const q=plain($('c-'+k).value.trim());
 for(const c of'adc'){$('c-'+c).oninput=()=>hints(c);$('g-'+c).onpointerdown=e=>e.preventDefault();
  $('g-'+c).onclick=e=>{const b=e.target.closest('button');if(b){$('c-'+c).value=b.dataset.h;addc(c)}}}
 const ZONE={a:'Coup',d:'Parade et esquive',c:'Déplacement'};
-document.querySelectorAll('#lib .to button').forEach(b=>b.onclick=()=>{const k=b.dataset.m,m=$('m-t').value.trim();
- if(!m){$('m-h').textContent="Écris d'abord l'action.";$('m-t').focus();return}
- const dup=S.moves.some(x=>x.k===k&&plain(x.m)===plain(m));if(!dup)S.moves.push({k,m});
- $('m-h').textContent=m+(dup?' est déjà dans ':' est maintenant dans ')+ZONE[k]+'.';$('m-t').value='';store();$('m-h').scrollIntoView({block:'nearest'})});
 
 // Tableau d'actions : chaque colonne est triée par ordre alphabétique
 let am=null,ak='a';
@@ -520,17 +526,26 @@ const newname=()=>{let n=1;while(S.exos.some(x=>x.txt==='Exercice '+n))n++;retur
 const done=()=>{$('dstep').close();exo?(store(),exos()):draw()};
 // Garde l'exercice en cours dans « Mes exercices » sans quitter la page ; un second appui met à jour le même.
 let kept=null;
+const source=()=>!exo&&at>=0?S.exos.find(e=>e.id===L[at].x):null;
 $('d-save').onclick=()=>{if(!$('txt').value.trim())$('txt').value=kept?kept.txt:newname();
- const x=JSON.parse(JSON.stringify(made())),say=m=>{$('k-h').textContent=m};
+ const x=clone(made()),say=m=>{$('k-h').textContent=m},src=source();
+ if(!kept&&src&&plain(src.txt)===plain(x.txt))kept=src;
  const twin=S.exos.find(y=>y!==kept&&plain(y.txt)===plain(x.txt));
- if(twin){say(JSON.stringify(twin)===JSON.stringify(x)?x.txt+' est déjà dans tes exercices.':'Un autre exercice s\'appelle déjà '+x.txt+'. Change le titre pour enregistrer celui-ci.');return}
- say(x.txt+(kept?' est mis à jour dans tes exercices.':' est enregistré dans tes exercices.'));
- if(kept)Object.assign(kept,x);else S.exos.push(kept=x);store();fill('d-list','d-q');libhint()};
+ if(twin){say(core(twin)===core(x)?x.txt+' est déjà dans tes exercices.':'Un autre exercice s\'appelle déjà '+x.txt+'. Change le titre pour enregistrer celui-ci.');return}
+ const up=!!kept;if(up)Object.assign(kept,x);else S.exos.push(kept={...x,id:uid()});
+ say(x.txt+(!up?' est enregistré dans tes exercices.':sync(kept)?' est mis à jour dans tes exercices et tes séances.':' est mis à jour dans tes exercices.'));
+ draw();fill('d-list','d-q');libhint()};
+// Une étape reste liée à son exercice tant qu'elle lui est identique
+const lie=x=>{const e=kept||source();return e&&core(e)===core(x)?{...x,x:e.id}:x};
 $('d-ok').onclick=()=>{const x=made();
- if(exo&&!x.txt)x.txt=newname();
- at<0?L.push(x):L[at]=x;done();if(at<0&&!exo)$('e-add').scrollIntoView({block:'center'})};
-$('d-dup').onclick=()=>{const x=made();if(exo&&!x.txt)x.txt=newname();L[at]=x;L.splice(at+1,0,{...JSON.parse(JSON.stringify(x)),...(exo?{txt:x.txt+' (copie)'}:{})});done()};
-$('d-del').onclick=()=>{L.splice(at,1);done()};
+ if(exo){if(!x.txt)x.txt=newname();if(at<0)L.push({...x,id:uid()});else sync(Object.assign(L[at],x))}
+ else if(at<0)L.push(lie(x));else L[at]=lie(x);
+ done();if(at<0&&!exo)$('e-add').scrollIntoView({block:'center'})};
+$('d-dup').onclick=()=>{const x=made();
+ if(exo){if(!x.txt)x.txt=newname();sync(Object.assign(L[at],x));L.splice(at+1,0,{...clone(x),txt:x.txt+' (copie)',id:uid()})}
+ else{L[at]=lie(x);L.splice(at+1,0,clone(L[at]))}
+ done()};
+$('d-del').onclick=()=>{if(exo)for(const x of steps())if(x.x===L[at].id)delete x.x;L.splice(at,1);done()};
 
 // Moteur : tout est calculé sur l'heure réelle, donc aucun décalage au fil des étapes.
 // R.seq est la suite des phases {t:'prep'|'work'|'rest', d:secondes, txt}.
