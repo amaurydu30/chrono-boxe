@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Chrono boxe</title>
+<meta name="claude:search" content="Chronomètre de boxe en français. On règle un sparring (combat, repos, nombre de rounds) ou un chrono libre d'une seule durée, on compose des entraînements étape par étape avec un titre, une combinaison de coups, parades, esquives et déplacements et des signaux qui imitent un adversaire, on garde ses exercices pour les réutiliser, puis on lance un grand compte à rebours plein écran rouge, bleu et jaune avec cloche de ring. Aussi appelé round timer, minuteur de rounds ou interval timer.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chrono boxe">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#123f9c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+@font-face{font-family:Barlow;font-weight:600;src:url(barlow-600.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:800;src:url(barlow-800.woff2) format("woff2")}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1428);--ink:light-dark(#0d1730,#f3f6ff);--soft:light-dark(#53607c,#a9b6d6);--line:light-dark(#d5dbe8,#2a3859);--key:light-dark(#e9edf6,#1c2a4c);
+--blue:#123f9c;--red:#c8102e;--yellow:#ffc91f;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:max(20px,env(safe-area-inset-left,0px));--r:max(20px,env(safe-area-inset-right,0px))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 19px/1.35 Barlow,"Arial Narrow",system-ui,sans-serif;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+button,select,input{font:inherit;color:inherit;border:0;border-radius:10px;touch-action:manipulation}
+button{cursor:pointer;min-height:44px;padding:0 16px;background:var(--key)}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+h1,h2,p{margin:0}h1,h2{font-weight:800;line-height:1.05}
+svg{display:block;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#app{height:100%;display:flex;flex-direction:column}
+main{flex:1;overflow-y:auto;display:flex;flex-direction:column}
+.top{background:var(--blue);color:#fff;padding:calc(var(--t) + 14px) var(--r) 22px var(--l)}
+.top>*,.body>*{max-width:620px;margin-inline:auto}
+.bar{display:flex;align-items:center;justify-content:space-between}
+.bar h1{font-size:32px}.bar button{background:none;padding:0;width:44px;display:grid;place-items:center;margin-right:-8px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:#0b2d74;border-radius:12px;padding:4px;margin-block:12px 18px}
+.seg button{background:none;color:#fff}.seg [aria-pressed=true]{background:#fff;color:#0b2d74}
+#sum{font-size:clamp(46px,14vw,68px);font-weight:800;line-height:1}
+#sub{color:#d3e0ff}
+#strip{display:flex;gap:2px;height:28px;margin-top:14px;border-radius:5px;overflow:hidden}
+#strip i{background:#f0324f}#strip i.r{background:#86adff}
+.body{flex:1;padding:6px var(--r) 14px var(--l);display:flex;flex-direction:column}
+.body>*{width:100%}
+.row{display:grid;grid-template-columns:1fr 52px 116px 52px;align-items:center;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}
+.row b{font-size:22px;font-weight:600}
+.row button{height:52px;padding:0;font-size:30px;line-height:1}
+.val{display:flex;justify-content:center;align-items:center;font-size:36px;font-weight:800}
+.val input{background:none;padding:4px 1px;min-height:44px;text-align:center;width:46px;border-radius:8px;-webkit-user-select:text;user-select:text}
+.val input[id$=-m]{text-align:right}.val input[id$=-s]{text-align:left}.val input:focus{background:var(--key);outline-offset:-2px}
+
+.ph{font-size:24px;font-weight:800;margin-top:16px}
+#go{position:static;margin-top:16px}#save{min-height:52px;flex:none;margin-top:10px}
+#presets{margin-bottom:14px}
+
+.go{position:sticky;bottom:10px;flex:none;margin-top:auto;min-height:68px;background:var(--red);color:#fff;font-size:30px;font-weight:800;border-radius:14px}
+nav{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);padding:4px var(--r) calc(var(--b) + 4px) var(--l)}
+nav button{background:none;color:var(--soft);font-size:16px;display:grid;justify-items:center;padding:5px}
+nav [aria-current=page]{color:light-dark(var(--blue),#9dbdff)}
+#none{margin:auto;text-align:center;padding:20px 0}#none h2{font-size:32px;margin-bottom:8px}#none p{color:var(--soft);margin-bottom:18px}
+.bar #plus{background:#fff;color:var(--blue);width:52px;height:52px;margin:0;border-radius:14px}
+.tr{border-bottom:1px solid var(--line);padding:16px 0;display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center}
+.tr .open{background:none;padding:0;text-align:left;line-height:1.25}.tr b{display:block;font-size:26px;font-weight:800;overflow-wrap:anywhere}.tr small{font-size:17px;color:var(--soft)}
+.tr .play{background:var(--red);color:#fff;min-height:52px}
+.mini{display:flex;gap:2px;height:12px;border-radius:4px;overflow:hidden;grid-column:1/-1;margin-top:6px}.mini i{background:var(--red)}.mini i.r{background:#6f97ee}
+#e-name{width:100%;background:#0b2d74;color:#fff;font-size:26px;font-weight:800;padding:8px 14px;margin:12px 0;-webkit-user-select:text;user-select:text}
+#e-name::placeholder{color:#b9cbf5}
+.bar #e-back{margin:0 0 0 -10px}.bar #e-save{width:auto;margin:0;background:#fff;color:var(--blue);padding:0 18px}
+.st{display:grid;grid-template-columns:1fr 44px 44px;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.st .open{display:grid;grid-template-columns:84px 1fr;gap:12px;align-items:center;background:none;padding:0;text-align:left;line-height:1.25}
+.st .tm{background:var(--red);color:#fff;border-radius:10px;font-size:26px;font-weight:800;text-align:center;padding:12px 0}.st .rest .tm{background:var(--blue)}
+.st small{display:block;font-size:17px;color:var(--soft);overflow-wrap:anywhere}
+.st.ex{grid-template-columns:1fr auto}.st .play{background:var(--red);color:#fff;min-height:48px}
+.sg{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}.sg:empty{display:none}.ln .sg button{padding:0 14px;height:44px;font-size:19px;background:var(--bg);color:var(--ink);border:2px solid var(--red)}.ln.d .sg button{border-color:#5b86e6}.ln.c .sg button{border-color:var(--yellow)}
+#lib{border-block:1px solid var(--line);margin-top:14px;padding-block:14px}#lib h3{margin:0 0 8px;font-size:22px;font-weight:800}
+.ln label{line-height:1.1}.to button{line-height:1.1;padding-block:6px!important;overflow-wrap:anywhere}
+.to{display:grid;grid-template-columns:.8fr 1.1fr 1.2fr;gap:6px;margin-top:8px}.to button,.mine button{background:var(--red);color:#fff;padding:0 6px}.to .d,.mine .d{background:var(--blue)}.to .c,.mine .c{background:var(--yellow);color:#1b1400}
+.to [aria-pressed=false]{background:var(--key);color:var(--soft)}
+#combo button{-webkit-touch-callout:none}#combo .held{opacity:.3}
+.drag{position:fixed;z-index:9;margin:0;pointer-events:none;box-shadow:0 10px 24px rgba(0,0,0,.45);scale:1.12;border-radius:10px;background:var(--red);color:#fff;font-size:18px;line-height:44px;padding:0 12px;white-space:nowrap}.drag.d{background:var(--blue)}.drag.c{background:var(--yellow);color:#1b1400}
+#combo button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
+#c-tools{display:grid;grid-template-columns:52px 52px 1fr;gap:8px;margin-top:10px}#c-tools button{display:grid;place-items:center;padding:0;min-height:48px}
+.bar .acs{display:flex;gap:8px;align-items:center}.bar #b-open{width:auto;margin:0;padding:0 14px;height:52px;background:#0b2d74;color:#fff;border-radius:14px}
+.bar .acs .gear{margin:0}#train .bar h1{font-size:clamp(22px,6.3vw,32px)}#train .bar .acs{gap:4px}#train .bar #b-open{padding:0 11px;height:48px;font-size:18px}#train .bar #plus{width:48px;height:48px}
+#board .bar{justify-content:flex-start;gap:8px}#board .bar button{margin:0 0 0 -10px}
+#cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:start;padding-top:12px}
+#cols section{display:grid;gap:6px}#cols{grid-auto-flow:row}#cols h2{font-size:clamp(16px,4.7vw,19px);line-height:1.05;text-align:center;padding:6px 3px;min-height:54px;display:grid;place-items:center;border-radius:10px;background:var(--red);color:#fff}
+#cols .d h2{background:var(--blue)}#cols .c h2{background:var(--yellow);color:#1b1400}
+#cols button{padding:8px 6px;font-size:18px;line-height:1.15;min-height:52px;overflow-wrap:anywhere;hyphens:auto}
+#cols .add{background:none;border:2px dashed light-dark(#8ea0c8,#4a5f95);color:light-dark(var(--blue),#9dbdff);font-size:26px;line-height:1}
+.find{width:100%;background:var(--key);height:48px;padding:0 14px;font-size:20px;margin:12px 0 4px;-webkit-user-select:text;user-select:text;appearance:none;-webkit-appearance:none}
+#train .seg{margin-bottom:0}#d-exos{min-height:200px}
+.no{color:var(--soft);padding:14px 0}
+.st .mv{padding:0;display:grid;place-items:center}.st .mv:disabled{opacity:.3}
+#e-add{margin:14px 0;min-height:56px;flex:none;background:none;border:2px dashed light-dark(#8ea0c8,#4a5f95);color:light-dark(var(--blue),#9dbdff)}
+#e-del{background:none;color:light-dark(#b00d28,#ff8b9c);margin-bottom:16px;flex:none}
+.kind{display:grid;grid-template-columns:1.15fr .85fr 1.15fr;gap:4px;background:var(--key);border-radius:12px;padding:4px}.kind button{min-height:54px;padding:4px;line-height:1.1;background:none;color:var(--ink)}.kind [aria-pressed=true]{color:#fff;background:var(--red)}.kind #k-rest[aria-pressed=true]{background:var(--blue)}.kind #k-lib[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+
+#dstep{max-height:calc(100dvh - var(--t) - 24px);overflow-y:auto;overflow-anchor:none;scroll-padding-bottom:150px}
+.hd{display:flex;align-items:center;gap:6px;position:sticky;top:-22px;z-index:2;background:var(--bg);margin:-22px 0 0;padding:18px 0 10px}.hd h2{margin:0}
+#dstep .fl{display:block;padding:12px 0 4px;min-height:0}
+
+.ln{display:grid;grid-template-columns:106px 1fr 48px;gap:8px;align-items:center;margin-top:8px}
+.ln label{padding:0;min-height:0}.ln button{padding:0;height:48px;font-size:28px;line-height:1;color:#fff;background:var(--red)}.ln input{height:48px}
+.ln.d button{background:var(--blue)}.ln.c button{background:var(--yellow);color:#1b1400}
+#combo{align-content:flex-start;display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}#combo button{background:var(--red);color:#fff;padding:4px 12px;font-size:18px;overflow-wrap:anywhere}
+#combo .d{background:var(--blue)}#combo .c{background:var(--yellow);color:#1b1400}
+.over{color:light-dark(#b00d28,#ff9aa8)!important}.val span{font-size:.75em;margin-left:2px}.row b{line-height:1.1}dialog .sn input[id$=i]{width:44px;text-align:right}#rows input[id$=i]{text-align:right}
+.row .lis.lis{background:none;padding:0;display:flex;align-items:center;gap:6px;font-size:22px;text-align:left}dialog .row .lis.lis{font-size:19px}.lis svg{flex:none;opacity:.65}.fl small{display:block;font-size:16px;line-height:1.2;color:var(--soft);margin-top:2px}
+dialog .row.sn{grid-template-columns:106px 48px 1fr 48px;gap:8px;padding:0;margin-top:8px;border:0}dialog .sn b{font-size:19px}dialog .sn button{height:48px;font-size:28px}dialog .sn .val{background:var(--key);border-radius:10px;height:48px;font-size:26px}dialog .sn input{width:100%;padding:0;background:none}
+.nb{font-size:16px;color:var(--soft);margin-top:8px}
+.acts1{display:grid}#d-two button{padding:0 6px;min-height:52px;line-height:1.1}
+#dstep .acts{position:sticky;bottom:-22px;background:var(--bg);padding:10px 0 22px;margin-bottom:-22px}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+h2:focus{outline:0}
+#run{position:fixed;inset:0;color:#fff;background:#0b2d74;overflow:hidden;display:flex;flex-direction:column;padding:calc(var(--t) + 16px) var(--r) calc(var(--b) + 16px) var(--l)}
+#fill{position:absolute;inset:0;background:var(--blue);transform-origin:bottom}
+#run>:not(#fill){position:relative}
+#run.work{background:#7d071a}#run.work #fill{background:var(--red)}
+#run.last{background:#d99b00;color:#1b1400}#run.last #fill{background:var(--yellow)}
+.rt{display:flex;justify-content:space-between;font-size:24px;min-height:34px}
+#pips{display:flex;gap:4px;margin-top:8px;height:8px}#pips i{flex:1;border-radius:4px;background:currentColor;opacity:.3}#pips i.on{opacity:1}
+#face{flex:1;background:none;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:inherit}
+#phase{font-size:clamp(38px,min(13vw,13vh),90px);font-weight:800;line-height:1}
+#time{display:flex;font-weight:800;line-height:.95;font-size:min(50vw,54vh)}
+#time.long{font-size:min(39vw,54vh)}
+#time span{width:.5em;text-align:center}#time .c{width:.25em}
+#next{font-size:24px;line-height:1.2;min-height:34px;overflow-wrap:anywhere}
+#cue{font-size:clamp(26px,min(9.5vw,8vh),60px);font-weight:800;line-height:1.1;margin:6px 0 14px;max-width:900px;overflow-wrap:anywhere}#cue i{display:inline-block;font-style:normal;background:#fff;color:#a50c24;border-radius:.2em;padding:.06em .3em .1em;margin:.09em}#cue .d{background:#cfdfff;color:#0b2d74}#cue .c{background:var(--yellow);color:#1b1400}#run.last #cue .c{background:#1b1400;color:var(--yellow)}
+#run.hit::after,#run.parry::after{content:"";position:absolute;inset:0;border:18px solid #fff;pointer-events:none}#run.parry::after{border-color:#6fa0ff}
+#phase.sm{font-size:clamp(24px,min(7vw,6vh),44px)!important;line-height:1.1;overflow-wrap:anywhere}
+#cue.sm{font-size:clamp(21px,min(6.4vw,5.6vh),40px)}
+#run.cue #time{font-size:min(44vw,30vh)}#run.cue #time.long{font-size:min(36vw,30vh)}#run.cue #phase{font-size:clamp(28px,min(9vw,8vh),60px)}
+#lock{text-align:center;font-size:16px;margin-bottom:8px}
+.ctl{display:grid;grid-template-columns:72px 1fr 72px;gap:10px;width:100%;max-width:620px;margin:auto}
+.ctl button{min-height:72px;padding:0;background:rgba(0,0,0,.28);color:#fff;display:grid;place-items:center;font-size:26px;font-weight:800;border-radius:14px}
+#run.last .ctl button{background:#1b1400}
+#stop{grid-column:1/-1;min-height:56px!important}
+#end{position:fixed;inset:0;background:var(--blue);color:#fff;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:calc(var(--t) + 24px) max(24px,var(--r)) calc(var(--b) + 24px) max(24px,var(--l));overflow:auto}
+#end>*{width:100%;max-width:520px;margin-inline:auto}
+#end h2{font-size:clamp(56px,18vw,96px)}#end p{font-size:26px}#end button{min-height:64px;font-size:24px;background:#0b2d74;color:#fff}#end .go{position:static;margin-top:20px;background:var(--red)}
+dialog{border:0;border-radius:18px;background:var(--bg);color:var(--ink);width:min(440px,calc(100vw - 32px));padding:22px}
+dialog::backdrop{background:rgba(5,12,30,.65)}
+dialog h2{font-size:30px;margin-bottom:12px}
+dialog label{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:9px 0;min-height:52px}
+dialog label small{display:block;font-size:16px;color:var(--soft)}
+dialog input[type=text]:not(.num){background:var(--key);min-height:44px;padding:0 12px}
+dialog input[type=text]:not(.num){width:100%;font-size:20px;-webkit-user-select:text;user-select:text}
+dialog input[type=checkbox]{flex:none;width:28px;height:28px;accent-color:var(--blue)}
+.acts{display:grid;gap:8px;margin-top:14px}.pri{background:var(--blue);color:#fff;min-height:52px}
+.qs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:10px}.qs button{padding:0}.qs [aria-pressed=true]{background:var(--blue);color:#fff}.sec{display:flex;align-items:center;gap:6px}.sec input{width:64px;height:46px;text-align:center;font-size:24px;font-weight:800;background:var(--key);-webkit-user-select:text;user-select:text}
+.tests{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}.tests button{padding:0 4px}
+@media(orientation:landscape) and (max-height:520px){#run{padding-top:calc(var(--t) + 8px);padding-bottom:calc(var(--b) + 8px)}#phase{font-size:32px}#next{font-size:20px;min-height:26px}.ctl button,#stop{min-height:52px!important}.ctl.p{grid-template-columns:60px 1fr 1fr 60px}.ctl.p #stop{grid-column:auto;order:2}.ctl.p #fwd{order:3}}
+</style></head><body>
+<div id="app">
+<main id="chrono">
+ <div class="top">
+  <div class="bar"><h1>Chrono</h1><button class="gear" id="gear" aria-label="Réglages"><svg width="27" height="27" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button></div>
+  <div class="seg"><button id="m-spar">Sparring</button><button id="m-free">Libre</button></div>
+  <div id="sum"></div><div id="sub"></div><div id="strip" aria-hidden="true"></div>
+ </div>
+ <div class="body">
+  <div id="rows"></div>
+  <button class="go" id="go">Démarrer</button>
+  <button id="save" class="pri"></button>
+  <h2 class="ph" id="p-t"></h2>
+  <div id="presets"></div>
+ </div>
+</main>
+<main id="train" hidden><div class="top"><div class="bar"><h1>Entraînements</h1><div class="acs"><button id="b-open">Actions</button><button class="gear" id="gear-t" aria-label="Réglages"><svg width="27" height="27" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button><button id="plus" aria-label="Créer un entraînement"><svg width="28" height="28" viewBox="0 0 24 24" stroke-width="3"><path d="M12 4v16M4 12h16"/></svg></button></div></div>
+  <div class="seg"><button id="s-t">Séances</button><button id="s-x">Exercices</button></div></div>
+ <div class="body" id="b-x" hidden><input type="search" class="find" id="x-q" placeholder="Rechercher un exercice" aria-label="Rechercher un exercice" autocomplete="off"><div id="exos"></div><div id="x-none" style="margin:auto;text-align:center"><h2 style="font-size:32px;margin-bottom:8px">Aucun exercice</h2><p class="no" style="padding:0 0 18px">Crée tes exercices ici, puis ajoute-les à tes entraînements en un geste.</p><button class="pri" id="x-first">Créer un exercice</button></div></div>
+ <div class="body" id="b-t"><input type="search" class="find" id="t-q" placeholder="Rechercher une séance" aria-label="Rechercher une séance" autocomplete="off"><div id="trains"></div><div id="none"><h2>Aucun entraînement</h2><p>Crée le premier en ajoutant des exercices et des repos.</p><button class="pri" id="first">Créer un entraînement</button></div></div></main>
+<main id="board" hidden><div class="top"><div class="bar"><button id="b-back" aria-label="Retour aux entraînements"><svg width="28" height="28" viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button><h1>Tableau d'actions</h1></div></div>
+ <div class="body"><div id="cols"></div><p class="nb" id="b-h"></p></div></main>
+<main id="edit" hidden><div class="top">
+  <div class="bar"><button id="e-back" aria-label="Retour aux entraînements"><svg width="28" height="28" viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button><div class="acs"><button id="e-save">Enregistrer</button></div></div>
+  <input type="text" id="e-name" maxlength="40" placeholder="Nom de l'entraînement" aria-label="Nom de l'entraînement" autocomplete="off">
+  <div id="e-sub"></div><div class="mini" id="e-strip" aria-hidden="true"></div></div>
+ <div class="body"><div id="steps"></div><button id="e-add">+ Ajouter une étape</button><button id="e-del">Supprimer l'entraînement</button><button class="go" id="e-go">Démarrer</button></div></main>
+<nav><button id="n-chrono"><svg width="26" height="26" viewBox="0 0 24 24"><circle cx="12" cy="14" r="8"/><path d="M12 14V9.5M9.5 2.5h5"/></svg>Chrono</button>
+<button id="n-train"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M5 6h.01M5 12h.01M5 18h.01M10 6h10M10 12h10M10 18h10"/></svg>Entraînements</button></nav>
+</div>
+<section id="run" hidden><div id="fill"></div>
+ <div class="rt"><span id="round"></span><span id="tot"></span></div><div id="pips"></div>
+ <button id="face" aria-label="Pause ou reprise"><span id="phase"></span><span id="time"></span><span id="cue"></span><span id="next"></span></button>
+ <p id="lock" hidden>L'écran peut se verrouiller : règle le verrouillage automatique sur Jamais.</p>
+ <div class="ctl"><button id="back" aria-label="Recommencer ou revenir en arrière"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M19 5v14L8 12zM5 5v14"/></svg></button>
+ <button id="pause">Pause</button>
+ <button id="fwd" aria-label="Passer à la suite"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M5 5v14l11-7zM19 5v14"/></svg></button>
+ <button id="stop" hidden>Arrêter</button></div>
+</section>
+<section id="end" hidden><h2 id="et"></h2><p id="ed"></p><button class="go" id="again">Refaire</button><button id="close">Retour</button></section>
+<dialog id="dset"><h2 tabindex="-1" autofocus>Réglages</h2>
+ <label>Préparation avant le départ<span class="sec"><input class="num" type="text" inputmode="numeric" maxlength="3" id="s-prep" autocomplete="off">s</span></label><div class="qs" data-q="prep"></div>
+ <label><span>Alerte avant la fin<small>Un bip par seconde</small></span><span class="sec"><input class="num" type="text" inputmode="numeric" maxlength="3" id="s-warn" autocomplete="off">s</span></label><div class="qs" data-q="warn"></div>
+ <label><span>Sonner en mode silencieux<small>Peut couper ta musique sur iPhone</small></span><input type="checkbox" id="s-loud"></label>
+ <p class="nb" style="margin:0 0 10px">Ces réglages valent pour les chronos, les séances et les exercices.</p>
+ <span>Écouter les sons</span><div class="tests"><button data-s="bell">Cloche</button><button data-s="beep">Bip</button><button data-s="open">Attaque</button><button data-s="parry">Défense</button></div>
+ <div class="acts"><button class="pri" data-x>Fermer</button></div></dialog>
+<dialog id="dsave"><h2 id="n-t" tabindex="-1" autofocus></h2><input type="text" id="name" maxlength="24" placeholder="Nom du chrono" aria-label="Nom du chrono" autocomplete="off">
+ <div id="n-rows"></div>
+ <p id="hint" style="font-size:16px;color:var(--soft);margin-top:8px"></p>
+ <div class="acts"><button class="pri" id="ok">Enregistrer</button><button id="del">Supprimer</button><button data-x>Annuler</button></div></dialog>
+<dialog id="dstep"><div class="hd"><h2 id="d-t" tabindex="-1" autofocus>Ajouter une étape</h2></div>
+ <div class="kind" id="kind"><button id="k-work">Nouvel exercice</button><button id="k-rest">Repos</button><button id="k-lib">Mes exercices</button></div>
+ <div id="d-exos"><p class="nb" id="d-lh"></p><input type="search" class="find" id="d-q" placeholder="Rechercher un exercice" aria-label="Rechercher dans mes exercices" autocomplete="off"><div id="d-list"></div></div>
+ <div id="d-more"><div id="d-tt"><label class="fl" for="txt" id="d-l">Titre de l'exercice</label>
+  <input type="text" id="txt" maxlength="80" placeholder="Shadow, sac, corde…" autocomplete="off"></div><div id="d-row"></div>
+  <div id="d-rnd"><div class="fl" id="s-h">Signaux aléatoires</div>
+   <div id="d-snd"></div></div>
+  <div id="d-act"><div class="fl">Combinaison</div>
+   <div class="ln a"><label for="c-a">Coup</label><input type="text" id="c-a" maxlength="40" autocomplete="off" autocorrect="off" enterkeyhint="done"><button data-c="a" aria-label="Ajouter le coup">+</button><div class="sg" id="g-a"></div></div>
+   <div class="ln d"><label for="c-d">Parade et esquive</label><input type="text" id="c-d" maxlength="40" autocomplete="off" autocorrect="off" enterkeyhint="done"><button data-c="d" aria-label="Ajouter la parade ou l'esquive">+</button><div class="sg" id="g-d"></div></div>
+   <div class="ln c"><label for="c-c">Déplacement</label><input type="text" id="c-c" maxlength="40" autocomplete="off" autocorrect="off" enterkeyhint="done"><button data-c="c" aria-label="Ajouter le déplacement">+</button><div class="sg" id="g-c"></div></div>
+   <div id="combo"></div><p class="nb" id="c-h"></p>
+   <div id="c-tools"><button id="c-l" aria-label="Avancer d'une place"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button><button id="c-r" aria-label="Reculer d'une place"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button><button id="c-x">Retirer</button></div>
+   <div id="lib"><h3>Enregistrer une action</h3><input type="text" id="m-t" maxlength="40" placeholder="Écris une action à enregistrer" aria-label="Action à enregistrer" autocomplete="off" autocorrect="off" enterkeyhint="done">
+    <p class="nb">Puis choisis où la ranger :</p><div class="to"><button class="a" data-m="a">Coup</button><button class="d" data-m="d">Parade et esquive</button><button class="c" data-m="c">Déplacement</button></div>
+    <p class="nb" id="m-h" role="status"></p></div>
+</div></div>
+ <div class="acts"><p class="nb" id="k-h" role="status" style="margin:0"></p><div class="two" id="d-two"><button class="pri" id="d-ok">Ajouter</button><button id="d-save">Enregistrer l'exercice</button></div><div class="two" id="d-ex"><button id="d-dup">Dupliquer</button><button id="d-del">Supprimer</button></div><button data-x>Annuler</button></div></dialog>
+<dialog id="dmove"><h2 id="a-t" tabindex="-1" autofocus></h2><input type="text" id="a-n" maxlength="40" placeholder="Nom de l'action" aria-label="Nom de l'action" autocomplete="off" autocorrect="off" enterkeyhint="done">
+ <div class="to" id="a-k"><button class="a" data-k="a">Coup</button><button class="d" data-k="d">Parade et esquive</button><button class="c" data-k="c">Déplacement</button></div>
+ <p class="nb" id="a-h" role="status"></p>
+ <div class="acts"><button class="pri" id="a-ok">Enregistrer</button><button id="a-del">Supprimer</button><button data-x>Annuler</button></div></dialog>
+<script>
+{
+const $=i=>document.getElementById(i), KEY='chrono-boxe-v1';
+const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+const long=s=>{s=Math.round(s);const m=Math.floor(s/60),r=s%60;return m?m+' min'+(r?' '+r+' s':''):r+' s'};
+let S={mode:'spar',prep:10,warn:10,loud:true,spar:{work:180,rest:60,n:3},free:{work:180},trains:[],exos:[],moves:[],v:3,
+ sets:{spar:[{name:'Amateur',work:180,rest:60,n:3},{name:'Court',work:120,rest:60,n:3},{name:'Pro',work:180,rest:60,n:12}],
+       free:[{name:'1 minute',work:60},{name:'3 minutes',work:180},{name:'5 minutes',work:300}]}};
+let saved=null;
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o){saved=o.run;delete o.run;
+ if(!o.v){ // ancien chrono libre avec repos : on garde ceux de l'utilisateur, sans le repos
+  const old=['Sac30','Tabata20','Endurance60'];
+  o.sets.free=[...S.sets.free,...o.sets.free.filter(p=>!old.includes(p.name+p.work)).map(p=>({name:p.name,work:p.work}))];o.free={work:o.free.work};o.v=2}
+ if(o.v<3){ // la catégorie « contre » a disparu : ses actions passent en attaque, 'c' désigne maintenant le déplacement
+  const fix=x=>{if(x.k==='c')x.k='a'},all=[...(o.exos||[]),...(o.trains||[]).flatMap(t=>t.steps)];
+  all.forEach(x=>(x.combo||[]).forEach(fix));(o.moves||[]).forEach(fix);
+  if(o.moves)o.moves=o.moves.filter((x,i,a)=>a.findIndex(y=>y.k===x.k&&y.m.toLowerCase()===x.m.toLowerCase())===i);o.v=3}
+ S={...S,...o}}}catch(e){}
+let R=null;
+let lost=false;
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify({...S,run:R}));lost=false}catch(e){lost=true}};
+
+// Sons, fabriqués par l'appli : aucun fichier à charger
+let ac,out;
+function audio(){
+ try{if(navigator.audioSession)navigator.audioSession.type=S.loud?'playback':'ambient'}catch(e){}
+ if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;ac=new C();out=ac.createDynamicsCompressor();out.connect(ac.destination)}
+ if(ac.state!=='running')ac.resume().catch(()=>{});
+}
+function tone(f,t,d,v,type='sine'){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(out);o.start(t);o.stop(t+d+.05)}
+const hit=t=>[[1,.5,1.7],[2.01,.4,1.2],[2.74,.35,.9],[4.1,.25,.5],[5.43,.2,.3]].forEach(([m,v,d])=>tone(620*m,t,d,v));
+const SND={
+ bell(n=1){for(let k=0;k<n;k++)hit(ac.currentTime+.02+k*.42)},
+
+ // Défense : l'adversaire frappe. L'opposé d'Attaque : deux notes graves et rugueuses qui descendent
+ parry(){const t=ac.currentTime+.01;for(const[f,d,l]of[[587,0,.3],[330,.13,.45]]){tone(f,t+d,l,.55,'sawtooth');tone(f*1.01,t+d,l,.4,'square')}},
+ // Attaque : l'adversaire s'ouvre. Deux notes claires qui montent : « vas-y ! », l'opposé de Défense
+ open(){const t=ac.currentTime+.01;
+  for(const[f,d,l]of[[1175,0,.3],[1760,.13,.42]]){tone(f,t+d,l,.9,'triangle');tone(f*2,t+d,l*.7,.35);tone(f*3,t+d,l*.4,.15)}},
+ beep(){const t=ac.currentTime+.01;tone(880,t,.18,1,'triangle');tone(2640,t,.12,.3)}};
+const play=(k,n)=>{audio();if(ac)try{SND[k](n)}catch(e){}};
+
+// Écran allumé
+let wl=null;
+async function awake(on){
+ if(!on){try{wl&&await wl.release()}catch(e){}wl=null;return}
+ try{wl=await navigator.wakeLock.request('screen');$('lock').hidden=true;if(!R||R.paused)awake(false)}catch(e){$('lock').hidden=!R}
+}
+
+// Accueil
+const cur=()=>S[S.mode];
+const same=p=>p.work===cur().work&&(S.mode==='free'||p.rest===cur().rest&&p.n===cur().n);
+const esc=t=>t.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+// Champs chiffrés : on touche, on tape au clavier numérique
+const num=(id,l)=>`<input class="num" type="text" inputmode="numeric" maxlength="2" id="${id}" aria-label="${l}" autocomplete="off">`;
+const digits=id=>+$(id).value.replace(/\D/g,'')||0;
+const settle=()=>{const a=document.activeElement;if(a&&a.classList.contains('num'))a.blur()}; // valide la saisie en cours
+addEventListener('focusin',e=>{if(e.target.classList.contains('num'))setTimeout(()=>{if(document.activeElement===e.target)e.target.setSelectionRange(0,99)})});
+addEventListener('click',e=>{if(e.target!==document.activeElement)settle()},true); // l'iPhone ne quitte pas le champ quand on touche un bouton
+addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('num')){e.preventDefault();e.target.blur()}});
+let drawn='';
+const row=(k,l)=>`<div class="row${/[gpi]$/.test(k)?' sn':''}">${/[gp]$/.test(k)?`<button class="lis" data-s="${k.endsWith('g')?'open':'parry'}" aria-label="Écouter le son ${l}">${l}<svg width="20" height="20" viewBox="0 0 24 24"><path d="M4 9.5v5h4l5 4v-13l-5 4zM17 9a4.5 4.5 0 0 1 0 6"/></svg></button>`:`<b>${l}</b>`}<button data-k="${k}" data-d="-1" aria-label="${l} moins">−</button><div class="val">${/[ngpi]$/.test(k)?num('v-'+k,l)+(/i$/.test(k)?'<span>s</span>':''):num(`v-${k}-m`,l+', minutes')+':'+num(`v-${k}-s`,l+', secondes')}</div><button data-k="${k}" data-d="1" aria-label="${l} plus">+</button></div>`;
+const setv=(k,v)=>{$('v-'+k+'-m').value=Math.floor(v/60);$('v-'+k+'-s').value=String(v%60).padStart(2,'0')};
+const getv=k=>digits('v-'+k+'-m')*60+digits('v-'+k+'-s'); // 90 secondes tapées donnent 1:30
+function home(){
+ const c=cur(),sp=S.mode==='spar';
+ $('m-spar').setAttribute('aria-pressed',sp);$('m-free').setAttribute('aria-pressed',!sp);
+ $('sum').textContent=sp?c.n+' × '+mmss(c.work):mmss(c.work);
+ $('sub').textContent=sp?(c.rest?'Repos '+mmss(c.rest)+', ':'Sans repos, ')+'durée totale '+long(c.n*c.work+(c.n-1)*c.rest):'Compte à rebours';
+ let h='';
+ if(sp)for(let k=0;k<c.n;k++)h+=`<i style="flex:${c.work}"></i>`+(c.rest&&k<c.n-1?`<i class="r" style="flex:${c.rest}"></i>`:'');
+ $('strip').innerHTML=h;$('strip').hidden=!sp;
+ if(drawn!==S.mode){drawn=S.mode;$('rows').innerHTML=sp?row('work','Combat')+row('rest','Repos')+row('n','Rounds'):row('work','Durée')+'<div class="fl" style="padding:14px 0 0">Signaux aléatoires</div>'+row('hg','Attaque')+row('hp','Défense')+row('hi','Intervalle minimum')+'<p class="nb over" id="o-h" role="status" hidden></p>'}
+ for(const k of sp?['work','rest']:['work'])setv(k,c[k]);
+ if(sp)$('v-n').value=c.n;else{$('v-hg').value=c.g||0;$('v-hp').value=c.p||0;$('v-hi').value=c.i||2;fit('o-h',c.work,c)}
+ $('save').textContent=sp?'Enregistrer ce sparring':'Enregistrer ce chrono';$('p-t').textContent=sp?'Mes sparrings':'Mes chronos';
+ const l=list().map((p,k)=>`<div class="st ex"><button class="open work" data-ed="${k}"><span class="tm">${mmss(p.work)}</span><span>${esc(p.name)}<small>${sp?p.n+' round'+(p.n>1?'s':'')+(p.rest?', repos '+mmss(p.rest):', sans repos'):sons(p)}</small></span></button><button class="play" data-go="${k}" aria-label="Démarrer ${esc(p.name)}">Démarrer</button></div>`).join('');
+ $('presets').innerHTML=l||`<p class="no">${sp?'Aucun sparring enregistré.':'Aucun chrono enregistré.'}</p>`;
+ store();
+}
+function put(k,v){const c=cur();if(/^h[gpi]$/.test(k))setsnd(c,k[1],v);else c[k]=lim(k,v);home()}
+// Signaux aléatoires : g attaques, p défenses, i secondes au moins entre deux signaux (2 par défaut)
+const marge=d=>Math.min(2,d*.1); // rien tout au début ni à la toute fin
+const maxsnd=(d,i)=>Math.floor((d-2*marge(d))/(i||2)+1e-9)+1;
+function setsnd(o,k,v){o[k]=Math.max(k==='i'?1:0,Math.min(v,60))}
+// Prévient quand tout ne tient pas : le nombre choisi reste affiché, l'intervalle est toujours respecté
+function fit(id,d,o){const n=(o.g||0)+(o.p||0),m=maxsnd(d,o.i),e=$(id);e.hidden=n<=m;
+ e.textContent=n<=m?'':`Trop de signaux : ${n} choisis, mais ${m} au maximum en ${mmss(d)} avec ${o.i||2} s d'intervalle. Seuls ${m} seront joués.`}
+function lim(k,v){return k==='n'?Math.min(50,Math.max(1,v)):Math.min(3599,Math.max(k!=='work'?0:S.mode==='free'?1:5,v))}
+// Un appui change la valeur d'un cran, un appui maintenu la fait défiler
+let rep;
+const halt=()=>{clearTimeout(rep);rep=0};
+const inc=(v,d)=>d>0?(v<15?15:v+15):v-15; // + et − : 15 secondes
+function spin(el,step,read){
+ el.onpointerdown=e=>{const b=e.target.closest('button');if(!b||!b.dataset.k||e.button)return;halt();let n=0;const k=b.dataset.k,d=+b.dataset.d;
+  const go=()=>{settle();n++;step(k,d);rep=setTimeout(go,n>20?35:90)};rep=setTimeout(go,450);
+  b.onclick=ev=>{const h=n>0&&ev.detail;halt();n=0;if(!h)step(k,d)}};
+ el.onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.k&&!b.onclick)step(b.dataset.k,+b.dataset.d)};
+ el.oncontextmenu=e=>e.preventDefault();
+ el.onchange=e=>read(e.target.id.split('-')[1]);
+}
+for(const x of['pointerup','pointercancel','blur'])addEventListener(x,halt);
+spin($('rows'),(k,d)=>{const c=cur();put(k,k==='hi'?(c.i||2)+d:/^h/.test(k)?(c[k[1]]||0)+5*d:k==='n'?c.n+d:inc(c[k],d))},k=>put(k,/^h/.test(k)||k==='n'?digits('v-'+k):getv(k)));
+$('m-spar').onclick=()=>{S.mode='spar';home()};$('m-free').onclick=()=>{S.mode='free';home()};
+function tab(t){for(const x of['chrono','train','edit','board'])$(x).hidden=x!==t;for(const x of['chrono','train'])(t==='chrono'?t:'train')===x?$('n-'+x).setAttribute('aria-current','page'):$('n-'+x).removeAttribute('aria-current')}
+$('n-chrono').onclick=()=>{leave();tab('chrono')};$('n-train').onclick=()=>{leave();trains();tab('train')};
+
+// Fenêtres
+document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+// Réglages communs à toute l'appli : chronos, séances et exercices
+const DELAYS=[10,5,4,3,0];
+function sets(){for(const k of['prep','warn']){$('s-'+k).value=S[k];document.querySelector(`[data-q=${k}]`).innerHTML=DELAYS.map(x=>`<button data-v="${x}" aria-pressed="${x===S[k]}">${x?x+' s':'Rien'}</button>`).join('')}$('s-loud').checked=S.loud}
+for(const g of document.querySelectorAll('.gear'))g.onclick=()=>{sets();$('dset').showModal()};
+for(const q of document.querySelectorAll('.qs'))q.onclick=e=>{const b=e.target.closest('button');if(b){S[q.dataset.q]=+b.dataset.v;sets();store()}};
+$('dset').onchange=()=>{S.prep=Math.min(300,digits('s-prep'));S.warn=Math.min(300,digits('s-warn'));S.loud=$('s-loud').checked;sets();store()};
+addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-s]');if(b)play(b.dataset.s)});
+const list=()=>S.sets[S.mode],find=()=>list().findIndex(p=>p.name.toLowerCase()===$('name').value.trim().toLowerCase());
+// Chronos enregistrés : « Démarrer » lance, toucher la ligne ouvre la modification
+let ed=-1,ev={};
+const vals=p=>S.mode==='spar'?{work:p.work,rest:p.rest,n:p.n}:{work:p.work,g:p.g||0,p:p.p||0,i:p.i||2};
+$('presets').onclick=e=>{const b=e.target.closest('button');if(!b)return;const q=b.dataset;
+ if(q.ed){ed=+q.ed;naming(list()[ed].name);return}
+ S[S.mode]=vals(list()[q.go]);home();start(S.mode,plan(S.mode,cur()))};
+function evset(k,v){k=k.slice(1);const f=S.mode==='free';if(f&&k!=='work')setsnd(ev,k,v);else ev[k]=lim(k,v);evshow()}
+function evshow(){for(const k in ev)/^(work|rest)$/.test(k)?setv('e'+k,ev[k]):$('v-e'+k).value=ev[k];if(S.mode==='free')fit('o-e',ev.work,ev)}
+spin($('n-rows'),(k,d)=>{const v=ev[k.slice(1)];evset(k,/^e[gp]$/.test(k)?v+5*d:/^e[ni]$/.test(k)?v+d:inc(v,d))},k=>evset(k,/^e[ngpi]$/.test(k)?digits('v-'+k):getv(k)));
+const auto=()=>{const b=S.mode==='spar'?'Sparring ':'Chrono ';let n=1;while(list().some(p=>p.name===b+n))n++;return b+n};
+function naming(v){const sp=S.mode==='spar';$('n-t').textContent=ed>=0?(sp?'Modifier le sparring':'Modifier le chrono'):sp?'Enregistrer ce sparring':'Enregistrer ce chrono';$('name').value=v;$('name').placeholder=auto();$('del').hidden=ed<0;
+ $('n-rows').innerHTML=ed<0?'':sp?row('ework','Combat')+row('erest','Repos')+row('en','Rounds'):row('ework','Durée')+'<div class="fl" style="padding-top:12px">Signaux aléatoires</div>'+row('eg','Attaque')+row('ep','Défense')+row('ei','Intervalle minimum')+'<p class="nb over" id="o-e" role="status" hidden></p>';
+ if(ed>=0){ev=vals(list()[ed]);evshow()}
+ hint();$('dsave').showModal();if(ed<0)$('name').focus()}
+function hint(){const k=find(),c=k>=0&&k!==ed;$('hint').textContent=c?(ed<0?'Ce nom existe déjà : ses temps seront remplacés.':'Ce nom est déjà pris.'):lost?"Cette version d'essai ne peut pas garder tes chronos après fermeture.":'';$('ok').textContent=c&&ed<0?'Remplacer':'Enregistrer'}
+$('save').onclick=()=>{ed=-1;naming('')};
+$('name').oninput=hint;$('name').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('ok').click()};
+$('ok').onclick=()=>{const k=find(),name=$('name').value.trim()||(ed>=0?list()[ed].name:auto());
+ if(ed>=0){if(k>=0&&k!==ed)return;list()[ed]={name,...ev}}else{const p={name,...vals(cur())};k>=0?list()[k]=p:list().push(p)}
+ $('dsave').close();home();if(ed<0)$('presets').children[k>=0?k:list().length-1].scrollIntoView({block:'center'})};
+$('del').onclick=()=>{list().splice(ed,1);$('dsave').close();home()};
+
+// Entraînements
+// Une étape : {t:'work'|'rest', d:secondes, txt:titre, combo:[{k:'a' coup |'d' parade et esquive |'c' déplacement, m:action}], g:nombre de signaux « attaque », p:nombre de signaux « défense »}
+// Les étapes créées avant la version 4 n'ont ni combo ni g ; avant la version 7, g était le seul son aléatoire.
+const coups=x=>(x.combo||[]).map(c=>c.m).join(', ');
+const nomme=x=>x.t==='rest'?'':x.txt; // un repos n'a pas de titre (les anciens sont ignorés)
+const sons=x=>[x.g?x.g+' attaque'+(x.g>1?'s':''):'',x.p?x.p+' défense'+(x.p>1?'s':''):'',(x.g||x.p)&&x.i&&x.i!==2?x.i+' s d\'intervalle':''].filter(Boolean).join(' · ');
+const detail=x=>[coups(x),sons(x)].filter(Boolean).join(' · ');
+const total=t=>t.steps.reduce((a,x)=>a+x.d,0);
+const info=t=>t.steps.length?t.steps.length+' étape'+(t.steps.length>1?'s':'')+', '+long(total(t)):'Aucune étape';
+const mini=t=>t.steps.map(x=>`<i${x.t==='rest'?' class="r"':''} style="flex:${x.d}"></i>`).join('');
+const titre=t=>t.name.trim()||'Sans nom';
+let T=null,at=-1,kind='',dv=60,sg={g:0,p:0,i:2},combo=[],sel=-1;
+function trains(){
+ const n=S.trains.length;$('none').hidden=n>0;$('t-q').hidden=!n;if(!n)$('t-q').value='';
+ const w=mots($('t-q').value),f=S.trains.map((t,k)=>[t,k]).filter(([t])=>{const h=plain([titre(t),...t.steps.map(x=>nomme(x)+' '+coups(x))].join(' '));return w.every(y=>h.includes(y))});
+ $('trains').innerHTML=n&&!f.length?'<p class="no">Aucune séance trouvée.</p>':f.map(([t,k])=>`<div class="tr"><button class="open" data-e="${k}"><b>${esc(titre(t))}</b><small>${info(t)}</small></button><button class="play" data-g="${k}">Démarrer</button><div class="mini">${mini(t)}</div></div>`).join('');
+}
+$('t-q').oninput=()=>trains();
+$('trains').onclick=e=>{const b=e.target.closest('button');if(!b)return;b.dataset.e?edit(S.trains[b.dataset.e]):start('train',S.trains[b.dataset.g].steps)};
+// Exercices : des étapes d'action gardées à part. Les ajouter à un entraînement en fait une copie.
+const mots=q=>plain(q).split(/\s+/).filter(Boolean);
+const plain=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function found(q){const w=mots(q);return S.exos.map((x,k)=>[x,k]).filter(([x])=>{const h=plain(x.txt+' '+coups(x));return w.every(y=>h.includes(y))}).sort((a,b)=>a[0].txt.localeCompare(b[0].txt,'fr',{numeric:true}))}
+function fill(list,q){
+ $(q).hidden=!S.exos.length;if($(q).hidden)$(q).value='';
+ const f=found($(q).value);
+ $(list).innerHTML=f.length?f.map(([x,k])=>`<div class="st ex"><button class="open work" data-x-k="${k}"><span class="tm">${mmss(x.d)}</span><span>${esc(x.txt)}<small>${esc(detail(x))}</small></span></button>${list==='exos'?`<button class="play" data-p="${k}" aria-label="Démarrer ${esc(x.txt)}">Démarrer</button>`:''}</div>`).join(''):S.exos.length?'<p class="no">Aucun exercice trouvé.</p>':'';
+}
+function exos(){fill('exos','x-q');$('x-none').hidden=S.exos.length>0}
+$('x-q').oninput=exos;$('d-q').oninput=()=>fill('d-list','d-q');
+$('exos').onclick=e=>{const b=e.target.closest('button');if(!b)return;b.dataset.p?start('train',[S.exos[b.dataset.p]]):sheet(+b.dataset.xK,true)};
+$('d-list').onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=JSON.parse(JSON.stringify(S.exos[b.dataset.xK]));at<0?T.steps.push(x):T.steps[at]=x;$('dstep').close();draw();if(at<0)$('e-add').scrollIntoView({block:'center'})};
+let sub='t';
+function part(p){sub=p;$('b-t').hidden=p!=='t';$('b-x').hidden=p!=='x';$('s-t').setAttribute('aria-pressed',p==='t');$('s-x').setAttribute('aria-pressed',p==='x');$('plus').setAttribute('aria-label',p==='t'?'Créer un entraînement':'Créer un exercice');if(p==='x')exos()}
+$('s-t').onclick=()=>part('t');$('s-x').onclick=()=>part('x');
+$('x-first').onclick=()=>sheet(-1,true);
+$('plus').onclick=()=>sub==='x'?sheet(-1,true):create();
+$('first').onclick=()=>create();
+function create(){let n=1;while(S.trains.some(t=>t.name==='Entraînement '+n))n++;const t={name:'Entraînement '+n,steps:[]};S.trains.push(t);edit(t)}
+function edit(t){T=t;$('e-name').value=t.name;arm(false);draw();tab('edit');$('edit').scrollTop=0}
+// Tout est gardé au fur et à mesure ; un entraînement sans étape n'est pas conservé.
+function leave(){if(T&&!T.steps.length)S.trains=S.trains.filter(t=>t!==T);T=null;store()}
+const ico=d=>`<svg width="22" height="22" viewBox="0 0 24 24"><path d="${d}"/></svg>`;
+function draw(){
+ $('e-sub').textContent=info(T);$('e-strip').innerHTML=mini(T);$('e-go').hidden=!T.steps.length;
+ $('steps').innerHTML=T.steps.map((x,k)=>`<div class="st"><button class="open ${x.t}" data-o="${k}"><span class="tm">${mmss(x.d)}</span><span>${esc(nomme(x)||(x.t==='work'?'Exercice':'Repos'))}<small>${esc(detail(x))}</small></span></button><button class="mv" data-u="${k}" aria-label="Monter l'étape"${k?'':' disabled'}>${ico('M5 15l7-7 7 7')}</button><button class="mv" data-w="${k}" aria-label="Descendre l'étape"${k<T.steps.length-1?'':' disabled'}>${ico('M5 9l7 7 7-7')}</button></div>`).join('');
+ store();
+}
+const swap=k=>{const a=T.steps;[a[k],a[k+1]]=[a[k+1],a[k]];draw()};
+$('steps').onclick=e=>{const b=e.target.closest('button');if(!b)return;const q=b.dataset;q.o?sheet(+q.o):q.u?swap(q.u-1):swap(+q.w)};
+$('e-name').oninput=()=>{T.name=$('e-name').value;store()};
+$('e-back').onclick=$('e-save').onclick=()=>{leave();trains();tab('train')};
+$('e-go').onclick=()=>start('train',T.steps);
+$('e-add').onclick=()=>sheet(-1);
+let armed=false;
+function arm(v){armed=v;$('e-del').textContent=v?'Toucher encore pour supprimer':"Supprimer l'entraînement"}
+$('e-del').onclick=()=>{if(!armed)return arm(true);S.trains=S.trains.filter(t=>t!==T);T=null;store();trains();tab('train')};
+// Étape : action ou repos, puis le temps, le titre, la combinaison et les sons
+$('d-row').innerHTML=row('d','Temps');
+const sgshow=()=>{for(const k in sg)$('v-'+k).value=sg[k];fit('o-d',dv,sg)};
+
+
+const setd=v=>{dv=Math.min(3599,Math.max(1,v));setv('d',dv);if($('v-i'))fit('o-d',dv,sg)};
+$('d-snd').innerHTML=row('g','Attaque')+row('p','Défense')+row('i','Intervalle minimum')+'<p class="nb over" id="o-d" role="status" hidden></p>';spin($('d-snd'),(k,d)=>{setsnd(sg,k,sg[k]+(k==='i'?d:5*d));sgshow()},k=>{setsnd(sg,k,digits('v-'+k));sgshow()});
+spin($('d-row'),(k,d)=>setd(inc(dv,d)),()=>setd(getv('d')));
+// Onglets d'une étape : 'work' (exercice), 'rest' (repos), 'lib' (exercices enregistrés).
+// Passer de l'un à l'autre garde la saisie ; le temps est retenu pour chacun.
+let times={};
+function pick(t){kind=t;const lib=t==='lib';for(const k of['work','rest','lib'])$('k-'+k).setAttribute('aria-pressed',t===k);
+ $('d-more').hidden=$('d-two').hidden=lib;$('d-save').hidden=exo||t!=='work';$('d-two').className=$('d-save').hidden?'acts1':'two';$('k-h').hidden=t!=='work';$('d-exos').hidden=!lib;$('d-ex').hidden=lib||at<0;$('d-act').hidden=$('d-rnd').hidden=$('d-tt').hidden=t!=='work';
+ if(!lib)setd(times[t])}
+function chips(){if(sel>=combo.length)sel=-1;const on=sel>=0;
+ $('combo').innerHTML=combo.map((c,k)=>`<button class="${c.k}" data-r="${k}" aria-pressed="${k===sel}">${esc(c.m)}</button>`).join('');
+ $('c-tools').hidden=!on;$('c-l').disabled=sel===0;$('c-r').disabled=sel===combo.length-1;
+ $('c-h').textContent=combo.length?(combo.length>1?'Appuie longtemps sur une action et glisse-la pour la changer de place. ':'')+(on?'':'Touche-la pour la retirer.'):'Écris une action puis touche + : elle se met à la suite.'}
+function addc(k){const e=$('c-'+k),m=e.value.trim();if(m){combo.push({k,m});e.value='';$('g-'+k).innerHTML='';chips()}return m}
+let L,exo=false;
+function libhint(){$('d-lh').textContent=!S.exos.length?"Aucun exercice enregistré pour l'instant. Touche « Enregistrer l'exercice » en créant un exercice pour le retrouver ici.":at>=0?'Touche un exercice pour remplacer cette étape.':"Touche un exercice pour l'ajouter à la séance.";}
+function sheet(k,ex=false){at=k;exo=ex;L=ex?S.exos:T.steps;const x=L[k];
+ $('d-t').textContent=ex?(x?'Modifier l\'exercice':'Créer un exercice'):x?'Modifier l\'étape':'Ajouter une étape';$('d-ok').textContent=ex?"Enregistrer l'exercice":x?'Valider':'Ajouter à la séance';
+ $('kind').hidden=ex;$('k-work').textContent=x?'Exercice':'Nouvel exercice';libhint();kept=null;$('k-h').textContent='';$('d-q').value='';fill('d-list','d-q');$('d-ex').hidden=!x;
+ $('txt').value=x?x.txt:'';times=ex?{work:60}:{work:lastd('work'),rest:lastd('rest')};if(x)times[x.t]=x.d;setd(x?x.d:60);combo=x&&x.combo?x.combo.map(c=>({...c})):[];for(const c of'adc'){$('c-'+c).value='';$('g-'+c).innerHTML=''}$('m-t').value='';$('m-h').textContent='';sel=-1;chips();sg={g:x&&x.g||0,p:x&&x.p||0,i:x&&x.i||2};sgshow();pick(ex?'work':x?x.t:S.exos.length?'lib':'work');$('d-l').textContent=ex?"Nom de l'exercice":"Titre de l'exercice";$('dstep').showModal();$('dstep').scrollTop=0}
+const lastd=t=>{const p=T.steps.filter(x=>x.t===t).pop();return p?p.d:t==='work'?60:30};
+for(const t of['work','rest','lib'])$('k-'+t).onclick=()=>{if(kind!=='lib')times[kind]=dv;pick(t);$('dstep').scrollTop=0};
+for(const c of'adc')$('c-'+c).onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();addc(c)}};
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{if(!addc(b.dataset.c))$('c-'+b.dataset.c).focus()});
+const exch=(a,b)=>{[combo[a],combo[b]]=[combo[b],combo[a]]};
+// Appui long puis glisser. Le bouton tenu ne quitte jamais la page pendant le geste :
+// ce sont les autres qui passent autour de lui, sinon l'iPhone interrompt le toucher.
+let drag=null,press=0,dragged=false;
+const box=$('combo');
+function lift(e,b){
+ box.style.minHeight=box.offsetHeight+'px'; // la page ne doit pas bouger sous le doigt si une ligne se vide
+ const q=b.getBoundingClientRect(),g=document.createElement('div');g.className='drag '+b.className;g.textContent=b.textContent;
+ drag={b,g,id:e.pointerId,dx:e.clientX-q.left,dy:e.clientY-q.top+14};dragged=true;sel=-1;$('c-tools').hidden=true;
+ for(const o of box.children)o.setAttribute('aria-pressed','false');
+ b.classList.add('held');$('dstep').append(g);follow(e.clientX,e.clientY);
+}
+function follow(x,y){
+ const{b,g,dx,dy}=drag;g.style.left=Math.max(4,Math.min(innerWidth-g.offsetWidth-4,x-dx))+'px';g.style.top=y-dy+'px';
+ const kids=[...box.children],at=kids.indexOf(b);
+ const before=kids.map(o=>{if(o===b)return false;const r=o.getBoundingClientRect();return r.bottom<y||(r.top<=y&&(r.left+r.right)/2<x)});
+ kids.forEach((o,k)=>{if(k>at&&before[k])box.insertBefore(o,b)});
+ let ref=b.nextSibling;kids.forEach((o,k)=>{if(k<at&&!before[k])box.insertBefore(o,ref)});
+}
+function drop(keep){
+ clearTimeout(press);press=0;if(!drag)return;
+ if(keep)combo=[...box.children].map(o=>combo[o.dataset.r]);
+ drag.g.remove();drag=null;box.style.minHeight='';chips();setTimeout(()=>{dragged=false},60);
+}
+box.onpointerdown=e=>{const b=e.target.closest('button');if(!b||e.button||drag||!e.isPrimary)return;dragged=false;clearTimeout(press);
+ let x=e.clientX,y=e.clientY;press=setTimeout(()=>{press=0;if(combo.length>1&&b.isConnected)lift(e,b)},350);
+ box.onpointermove=m=>{if(press&&Math.hypot(m.clientX-x,m.clientY-y)>9){clearTimeout(press);press=0}}};
+addEventListener('pointermove',e=>{if(drag&&e.pointerId===drag.id)follow(e.clientX,e.clientY)});
+addEventListener('pointerup',e=>{if(drag&&e.pointerId===drag.id)follow(e.clientX,e.clientY);if(!drag||e.pointerId===drag.id)drop(true)});
+addEventListener('pointercancel',()=>drop(false));
+box.addEventListener('touchmove',e=>{if(drag)e.preventDefault()},{passive:false});
+box.oncontextmenu=e=>e.preventDefault();
+$('dstep').addEventListener('close',()=>drop(false));
+box.onclick=e=>{const b=e.target.closest('button');if(!b||dragged)return;const k=+b.dataset.r;sel=sel===k?-1:k;chips()};
+$('c-l').onclick=()=>{exch(sel,sel-1);sel--;chips()};$('c-r').onclick=()=>{exch(sel,sel+1);sel++;chips()};
+$('c-x').onclick=()=>{combo.splice(sel,1);sel=-1;chips()};
+// Coups enregistrés : proposés dans leur ligne dès les premières lettres
+function hints(k){const q=plain($('c-'+k).value.trim());
+ const f=q?S.moves.filter(x=>x.k===k&&(' '+plain(x.m)).includes(' '+q)).sort((a,b)=>plain(b.m).startsWith(q)-plain(a.m).startsWith(q)||a.m.localeCompare(b.m,'fr')).slice(0,6):[];
+ $('g-'+k).innerHTML=f.map(x=>`<button data-h="${esc(x.m)}">${esc(x.m)}</button>`).join('')}
+for(const c of'adc'){$('c-'+c).oninput=()=>hints(c);$('g-'+c).onpointerdown=e=>e.preventDefault();
+ $('g-'+c).onclick=e=>{const b=e.target.closest('button');if(b){$('c-'+c).value=b.dataset.h;addc(c)}}}
+const ZONE={a:'Coup',d:'Parade et esquive',c:'Déplacement'};
+document.querySelectorAll('#lib .to button').forEach(b=>b.onclick=()=>{const k=b.dataset.m,m=$('m-t').value.trim();
+ if(!m){$('m-h').textContent="Écris d'abord l'action.";$('m-t').focus();return}
+ const dup=S.moves.some(x=>x.k===k&&plain(x.m)===plain(m));if(!dup)S.moves.push({k,m});
+ $('m-h').textContent=m+(dup?' est déjà dans ':' est maintenant dans ')+ZONE[k]+'.';$('m-t').value='';store();$('m-h').scrollIntoView({block:'nearest'})});
+
+// Tableau d'actions : chaque colonne est triée par ordre alphabétique
+let am=null,ak='a';
+function board(){
+ $('cols').innerHTML=[['a','Coup'],['d','Parade et esquive'],['c','Déplacement']].map(([k,l])=>`<section class="${k}"><h2>${l}</h2>${S.moves.map((x,j)=>[x,j]).filter(([x])=>x.k===k).sort((a,b)=>a[0].m.localeCompare(b[0].m,'fr',{numeric:true})).map(([x,j])=>`<button data-j="${j}">${esc(x.m)}</button>`).join('')}<button class="add" data-n="${k}" aria-label="Ajouter dans ${ZONE[k]}">+</button></section>`).join('');
+ $('b-h').textContent=S.moves.length?'Touche une action pour la renommer, la changer de colonne ou la supprimer.':'Touche + sous une colonne pour ajouter ta première action.';
+}
+const zone=k=>{ak=k;for(const b of $('a-k').children)b.setAttribute('aria-pressed',b.dataset.k===k)};
+function amove(x,k){am=x;$('a-t').textContent=x?"Modifier l'action":'Ajouter une action';$('a-n').value=x?x.m:'';$('a-h').textContent='';$('a-del').hidden=!x;zone(x?x.k:k);$('dmove').showModal()}
+$('cols').onclick=e=>{const b=e.target.closest('button');if(b)b.dataset.n?amove(null,b.dataset.n):amove(S.moves[b.dataset.j])};
+$('a-k').onclick=e=>{const b=e.target.closest('button');if(b)zone(b.dataset.k)};
+$('a-n').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('a-ok').click()};
+$('a-ok').onclick=()=>{const m=$('a-n').value.trim();
+ if(!m){$('a-h').textContent="Donne un nom à l'action.";$('a-n').focus();return}
+ if(S.moves.some(x=>x!==am&&x.k===ak&&plain(x.m)===plain(m))){$('a-h').textContent=m+' est déjà dans '+ZONE[ak]+'.';return}
+ if(!am)S.moves.push({k:ak,m});else{am.m=m;am.k=ak}
+ $('dmove').close();board();store()};
+$('a-del').onclick=()=>{S.moves.splice(S.moves.indexOf(am),1);$('dmove').close();board();store()};
+$('b-open').onclick=()=>{board();tab('board')};$('b-back').onclick=()=>tab('train');
+// Un coup écrit mais pas encore validé est gardé aussi
+function made(){const x={t:kind,d:dv,txt:kind==='work'?$('txt').value.trim():''};if(kind==='work'){for(const c of'adc')addc(c);x.combo=combo.map(c=>({...c}));Object.assign(x,sg)}return x}
+const newname=()=>{let n=1;while(S.exos.some(x=>x.txt==='Exercice '+n))n++;return'Exercice '+n};
+const done=()=>{$('dstep').close();exo?(store(),exos()):draw()};
+// Garde l'exercice en cours dans « Mes exercices » sans quitter la page ; un second appui met à jour le même.
+let kept=null;
+$('d-save').onclick=()=>{if(!$('txt').value.trim())$('txt').value=kept?kept.txt:newname();
+ const x=JSON.parse(JSON.stringify(made())),say=m=>{$('k-h').textContent=m};
+ const twin=S.exos.find(y=>y!==kept&&plain(y.txt)===plain(x.txt));
+ if(twin){say(JSON.stringify(twin)===JSON.stringify(x)?x.txt+' est déjà dans tes exercices.':'Un autre exercice s\'appelle déjà '+x.txt+'. Change le titre pour enregistrer celui-ci.');return}
+ say(x.txt+(kept?' est mis à jour dans tes exercices.':' est enregistré dans tes exercices.'));
+ if(kept)Object.assign(kept,x);else S.exos.push(kept=x);store();fill('d-list','d-q');libhint()};
+$('d-ok').onclick=()=>{const x=made();
+ if(exo&&!x.txt)x.txt=newname();
+ at<0?L.push(x):L[at]=x;done();if(at<0&&!exo)$('e-add').scrollIntoView({block:'center'})};
+$('d-dup').onclick=()=>{const x=made();if(exo&&!x.txt)x.txt=newname();L[at]=x;L.splice(at+1,0,{...JSON.parse(JSON.stringify(x)),...(exo?{txt:x.txt+' (copie)'}:{})});done()};
+$('d-del').onclick=()=>{L.splice(at,1);done()};
+
+// Moteur : tout est calculé sur l'heure réelle, donc aucun décalage au fil des étapes.
+// R.seq est la suite des phases {t:'prep'|'work'|'rest', d:secondes, txt}.
+const type=i=>R.seq[i].t;
+const dur=i=>1000*R.seq[i].d;
+const over=i=>i>=R.seq.length;
+const left=()=>R.paused?R.left:R.end-Date.now();
+let timer,flash=0,flashed='';
+function plan(mode,c){
+ if(mode==='free')return[{t:'work',d:c.work,g:c.g||0,p:c.p||0,i:c.i||2}];
+ const q=[];for(let k=0;k<c.n;k++){q.push({t:'work',d:c.work});if(c.rest&&k<c.n-1)q.push({t:'rest',d:c.rest})}return q;
+}
+// Tire au hasard n instants dans une étape (en ms restantes), nouveaux à chaque lancement :
+// au moins gap secondes entre deux, rien au tout début ni à la toute fin.
+function draws(d,n,gap){
+ const m=marge(d),span=d-2*m;n=Math.min(n,maxsnd(d,gap));
+ return Array.from({length:n},()=>Math.random()*Math.max(0,span-gap*(n-1))).sort((x,y)=>x-y).map((x,j)=>Math.round(1000*(m+x+gap*j)));
+}
+// Tire au sort quel instant est une attaque (open) ou une défense (parry)
+function mix(a,g,p){const o=[...Array(g).fill('open'),...Array(p).fill('parry')];for(let k=o.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[o[k],o[j]]=[o[j],o[k]]}return a.map((at,k)=>({at,k:o[k]}))}
+function start(mode,steps){
+ const seq=steps.map(x=>x.g||x.p?{...x,hits:mix(draws(x.d,(x.g||0)+(x.p||0),x.i||2),x.g||0,x.p||0)}:{...x});if(S.prep)seq.unshift({t:'prep',d:S.prep});
+ R={mode,seq,n:steps.filter(x=>x.t==='work').length,warn:S.warn,i:0,paused:false,left:0,end:0,done:0,steps:0,worked:0,last:Date.now()};
+ R.end=Date.now()+dur(0);audio();if(type(0)!=='prep')play('bell',1);show();
+}
+function show(){
+ $('end').hidden=true;$('app').hidden=true;$('run').hidden=false;
+ $('pips').innerHTML='<i></i>'.repeat(R.mode==='spar'?R.n:R.mode==='train'?R.seq.filter(x=>x.t!=='prep').length:0);
+ clearInterval(timer);timer=setInterval(tick,50);if(!R.paused)awake(true);paint();store();
+}
+function count(a,b){if(type(R.i)==='work')R.worked+=Math.max(0,b-a)}
+function tick(){
+ if(!R||R.paused)return;
+ const now=Date.now(),before=R.end-R.last;let moved=false,entered=0;
+ while(R.end<=now){
+  count(R.last,R.end);R.last=R.end;entered=R.end;moved=true;
+  if(type(R.i)==='work')R.done++;if(type(R.i)!=='prep')R.steps++;
+  R.i++;if(over(R.i)){const late=now-entered;finish(true);if(late<1500)play('bell',3);return}
+  R.end+=dur(R.i);
+ }
+ count(R.last,now);R.last=now;
+ const l=R.end-now,t=type(R.i);
+ if(moved){if(now-entered<1500)play('bell',t==='work'?1:3);store()}
+ else{const cross=s=>before>s*1000&&l<=s*1000&&s*1000-l<900;
+  if(t==='work'){for(let k=1;k<=R.warn;k++)if(cross(k)){play('beep');break}
+   const h=(R.seq[R.i].hits||[]).find(h=>before>h.at&&l<=h.at&&h.at-l<900);if(h){play(h.k);flash=now+250;flashed=h.k}}
+  else if([3,2,1].some(cross))play('beep')}
+ paint();
+}
+function paint(){
+ if(!R)return;const l=Math.max(0,left()),t=type(R.i),s=Math.ceil(l/1000),m=R.mode,sp=m==='spar',tr=m==='train',nx=R.seq[R.i+1];
+ const rd=Math.max(1,R.seq.slice(0,R.i+1).filter(x=>x.t==='work').length),base=R.seq[0].t==='prep'?1:0,nb=R.seq.length-base,st=R.i-base+1;
+ const last=t==='work'&&R.warn&&dur(R.i)>R.warn*1000&&s<=R.warn,step=R.seq[R.i],combi=tr&&step.combo||[],cue=combi.length>0;
+ $('run').className=t+(last?' last':'')+(cue?' cue':'')+(Date.now()<flash?flashed==='open'?' hit':' parry':'');
+ const h=combi.map(c=>`<i class="${c.k}">${esc(c.m)}</i>`).join(' ');if($('cue').dataset.x!==h){$('cue').dataset.x=h;$('cue').innerHTML=h}
+ $('cue').className=coups(step).length>45?'sm':'';
+ $('fill').style.transform=`scaleY(${Math.min(1,l/dur(R.i))})`;
+ $('round').textContent=sp?'Round '+rd+' sur '+R.n:tr?'Étape '+Math.max(1,st)+' sur '+nb:'Chrono libre';
+ $('tot').textContent=R.paused?'En pause':'';
+ [...$('pips').children].forEach((e,k)=>e.classList.toggle('on',k<(t==='prep'?0:tr?st:rd)));
+ $('phase').textContent=t==='prep'?'Prépare-toi':tr&&nomme(step)?step.txt:t==='rest'?'Repos':sp?'Combat':tr?'Exercice':'Chrono';
+ const x=mmss(s);if($('time').dataset.x!==x){$('time').dataset.x=x;$('time').className=x.length>4?'long':'';$('time').innerHTML=[...x].map(c=>`<span${c===':'?' class="c"':''}>${c}</span>`).join('')}
+ $('phase').className=$('phase').textContent.length>16?'sm':'';
+ const nom=x=>tr?(nomme(x)||(x.t==='rest'?'repos':'exercice'))+' '+mmss(x.d):x.t==='rest'?'repos '+mmss(x.d):sp?'round '+(t==='prep'?1:rd+1):'chrono '+mmss(x.d);
+ $('next').textContent=nx?'Ensuite, '+nom(nx)+(coups(nx)?' : '+(coups(nx).length>70?coups(nx).slice(0,68)+'…':coups(nx)):''):sp?'Dernier round':tr?'Dernière étape':'';
+ $('pause').textContent=R.paused?'Reprendre':'Pause';$('stop').hidden=!R.paused;$('pause').parentNode.classList.toggle('p',R.paused);
+}
+function toggle(){
+ if(!R)return;audio();
+ if(R.paused){R.paused=false;R.end=Date.now()+R.left;R.last=Date.now();awake(true)}
+ else{tick();if(!R)return;R.left=R.end-Date.now();R.paused=true;awake(false)}
+ paint();store();
+}
+function jump(i){
+ if(over(i)){finish(false);return}
+ R.i=i;R.left=dur(i);R.end=Date.now()+R.left;R.last=Date.now();
+ if(!R.paused)play('bell',type(i)==='rest'?3:1);paint();store();
+}
+$('fwd').onclick=()=>{tick();if(!R)return;jump(R.i+1)};
+$('back').onclick=()=>{tick();if(!R)return;let i=R.i;if(dur(i)-left()<2000&&i>0&&type(i-1)!=='prep')i--;jump(i)};
+$('pause').onclick=$('face').onclick=toggle;$('stop').onclick=()=>finish(false);
+let prev;
+function finish(full){
+ const r=R;prev=r;R=null;clearInterval(timer);awake(false);store();
+ $('et').textContent=full?'Terminé':'Arrêté';
+ const p=r.done>1?'s':'',w=long(r.worked/1000);
+ $('ed').textContent=r.mode==='spar'?`${r.done} round${p} complet${p}, ${w} de combat`:r.mode==='free'?w:`${r.steps} étape${r.steps>1?'s':''} sur ${r.seq.filter(x=>x.t!=='prep').length}, ${w} d'exercice`;
+ $('run').hidden=true;$('end').hidden=false;
+}
+$('go').onclick=()=>start(S.mode,plan(S.mode,cur()));
+$('again').onclick=()=>start(prev.mode,prev.seq.filter(x=>x.t!=='prep'));
+$('close').onclick=()=>{$('end').hidden=true;$('app').hidden=false;home()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(R)store();return}if(R&&!R.paused){audio();awake(true);tick()}});
+addEventListener('pagehide',()=>store());
+
+home();trains();part('t');tab('chrono');
+// Séance interrompue (appli fermée) : on la retrouve en pause
+if(saved&&saved.seq){R=saved;if(!R.paused){R.left=Math.max(1000,R.end-R.last);R.paused=true}show()}
+if('serviceWorker'in navigator&&self===top)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script></body></html>
