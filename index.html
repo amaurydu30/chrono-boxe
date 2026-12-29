@@ -2,15 +2,16 @@
 <html lang="fr"><head><meta charset="utf-8">
 <title>Chrono boxe</title>
 <meta name="claude:search" content="Chronomètre de boxe en français. On règle un sparring (combat, repos, nombre de rounds) ou un chrono libre d'une seule durée, on compose des entraînements étape par étape avec un titre, une combinaison de coups, parades, esquives et déplacements et des signaux qui imitent un adversaire, on garde ses exercices pour les réutiliser, puis on lance un grand compte à rebours plein écran rouge, bleu et jaune avec cloche de ring. Aussi appelé round timer, minuteur de rounds ou interval timer.">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- Pas de viewport-fit=cover ni de black-translucent : sur iPhone, ils décalent la page et laissent une bande vide en bas (bug WebKit 313800) -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Chrono boxe">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#123f9c">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png?v=21">
+<link rel="icon" href="icon-192.png?v=21">
 <style>
 @font-face{font-family:Barlow;font-weight:600;src:url(barlow-600.woff2) format("woff2")}
 @font-face{font-family:Barlow;font-weight:800;src:url(barlow-800.woff2) format("woff2")}
@@ -19,7 +20,8 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-html,body{height:100%}
+html,body{height:100%}html{background:var(--bg)}
+html:has(#run:not([hidden])){background:#0b2d74}html:has(#run.work:not([hidden])){background:#7d071a}html:has(#run.last:not([hidden])){background:#d99b00}html:has(#end:not([hidden])){background:var(--blue)}
 body{margin:0;background:var(--bg);color:var(--ink);font:600 19px/1.35 Barlow,"Arial Narrow",system-ui,sans-serif;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
 button,select,input{font:inherit;color:inherit;border:0;border-radius:10px;touch-action:manipulation}
 button{cursor:pointer;min-height:44px;padding:0 16px;background:var(--key)}
