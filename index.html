@@ -47,7 +47,7 @@ main{flex:1;overflow-y:auto;display:flex;flex-direction:column}
 .row button{height:52px;padding:0;font-size:30px;line-height:1}
 .val{display:flex;justify-content:center;align-items:center;font-size:36px;font-weight:800}
 .val input{background:none;padding:4px 1px;min-height:44px;text-align:center;width:46px;border-radius:8px;-webkit-user-select:text;user-select:text}
-.val input[id$=-m]{text-align:right}.val input[id$=-s]{text-align:left}.val input:focus{background:var(--key);outline-offset:-2px}
+.val input[id$=g],.val input[id$=p]{width:72px}.val input[id$=-m]{text-align:right}.val input[id$=-s]{text-align:left}.val input:focus{background:var(--key);outline-offset:-2px}
 
 .ph{font-size:24px;font-weight:800;margin-top:16px}
 #go{position:static;margin-top:16px}#save{min-height:52px;flex:none;margin-top:10px}
@@ -282,7 +282,7 @@ const cur=()=>S[S.mode];
 const same=p=>p.work===cur().work&&(S.mode==='free'||p.rest===cur().rest&&p.n===cur().n);
 const esc=t=>t.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 // Champs chiffrés : on touche, on tape au clavier numérique
-const num=(id,l)=>`<input class="num" type="text" inputmode="numeric" maxlength="2" id="${id}" aria-label="${l}" autocomplete="off">`;
+const num=(id,l)=>`<input class="num" type="text" inputmode="numeric" maxlength="${/[gp]$/.test(id)?3:2}" id="${id}" aria-label="${l}" autocomplete="off">`;
 const digits=id=>+$(id).value.replace(/\D/g,'')||0;
 const settle=()=>{const a=document.activeElement;if(a&&a.classList.contains('num'))a.blur()}; // valide la saisie en cours
 addEventListener('focusin',e=>{if(e.target.classList.contains('num'))setTimeout(()=>{if(document.activeElement===e.target)e.target.setSelectionRange(0,99)})});
@@ -312,7 +312,7 @@ function put(k,v){const c=cur();if(/^h[gpi]$/.test(k))setsnd(c,k[1],v);else c[k]
 // Signaux aléatoires : g attaques, p défenses, i secondes au moins entre deux signaux (2 par défaut)
 const marge=d=>Math.min(2,d*.1); // rien tout au début ni à la toute fin
 const maxsnd=(d,i)=>Math.floor((d-2*marge(d))/(i||2)+1e-9)+1;
-function setsnd(o,k,v){o[k]=Math.max(k==='i'?1:0,Math.min(v,60))}
+function setsnd(o,k,v){o[k]=k==='i'?Math.max(1,Math.min(v,60)):Math.max(0,Math.min(v,999))}
 // Prévient quand tout ne tient pas : le nombre choisi reste affiché, l'intervalle est toujours respecté
 function fit(id,d,o){const n=(o.g||0)+(o.p||0),m=maxsnd(d,o.i),e=$(id);e.hidden=n<=m;
  e.textContent=n<=m?'':`Trop de signaux : ${n} choisis, mais ${m} au maximum en ${mmss(d)} avec ${o.i||2} s d'intervalle. Seuls ${m} seront joués.`}
