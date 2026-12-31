@@ -193,7 +193,7 @@ dialog input[type=checkbox]{flex:none;width:28px;height:28px;accent-color:var(--
 <dialog id="dset"><h2 tabindex="-1" autofocus>Réglages</h2>
  <label>Préparation avant le départ<span class="sec"><input class="num" type="text" inputmode="numeric" maxlength="3" id="s-prep" autocomplete="off">s</span></label><div class="qs" data-q="prep"></div>
  <label><span>Alerte avant la fin<small>Un bip par seconde</small></span><span class="sec"><input class="num" type="text" inputmode="numeric" maxlength="3" id="s-warn" autocomplete="off">s</span></label><div class="qs" data-q="warn"></div>
- <label><span>Sonner en mode silencieux<small>Peut couper ta musique sur iPhone</small></span><input type="checkbox" id="s-loud"></label>
+ <label><span>Garder ma musique<small>Laisse le mode silencieux désactivé, sinon les signaux sont muets</small></span><input type="checkbox" id="s-music"></label>
  <p class="nb" style="margin:0 0 10px">Ces réglages valent pour les chronos, les séances et les exercices.</p>
  <span>Écouter les sons</span><div class="tests"><button data-s="bell">Cloche</button><button data-s="beep">Bip</button><button data-s="open">Attaque</button><button data-s="parry">Défense</button></div>
  <div class="acts"><button class="pri" data-x>Fermer</button></div></dialog>
@@ -225,7 +225,7 @@ dialog input[type=checkbox]{flex:none;width:28px;height:28px;accent-color:var(--
 const $=i=>document.getElementById(i), KEY='chrono-boxe-v1';
 const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 const long=s=>{s=Math.round(s);const m=Math.floor(s/60),r=s%60;return m?m+' min'+(r?' '+r+' s':''):r+' s'};
-let S={mode:'spar',prep:10,warn:10,loud:true,spar:{work:180,rest:60,n:3},free:{work:180},trains:[],exos:[],moves:[],v:4,
+let S={mode:'spar',prep:10,warn:10,music:true,spar:{work:180,rest:60,n:3},free:{work:180},trains:[],exos:[],moves:[],v:5,
  sets:{spar:[{name:'Amateur',work:180,rest:60,n:3},{name:'Court',work:120,rest:60,n:3},{name:'Pro',work:180,rest:60,n:12}],
        free:[{name:'1 minute',work:60},{name:'3 minutes',work:180},{name:'5 minutes',work:300}]}};
 // Lien entre un exercice (id) et les étapes de séance qui l'utilisent (x : id de l'exercice)
@@ -245,6 +245,7 @@ try{const o=JSON.parse(localStorage.getItem(KEY));if(o){saved=o.run;delete o.run
   for(const e of o.exos||[])e.id=uid();
   for(const x of(o.trains||[]).flatMap(t=>t.steps)){const e=(o.exos||[]).find(e=>core(e)===core(x));if(e)x.x=e.id}
   o.v=4}
+ if(o.v<5){delete o.loud;o.v=5} // remplacé par « garder ma musique », activé d'office
  S={...S,...o}}}catch(e){}
 let R=null;
 let lost=false;
@@ -253,8 +254,11 @@ const store=()=>{try{localStorage.setItem(KEY,JSON.stringify({...S,run:R}));lost
 // Sons, fabriqués par l'appli : aucun fichier à charger
 let ac,out;
 function audio(){
- try{if(navigator.audioSession)navigator.audioSession.type=S.loud?'playback':'ambient'}catch(e){}
- if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;ac=new C();out=ac.createDynamicsCompressor();out.connect(ac.destination)}
+ // iPhone : 'ambient' se mélange à la musique des autres applis mais se tait en mode silencieux ; 'playback' fait l'inverse.
+ // Aucun réglage du web ne permet les deux (vu dans DOMAudioSession.cpp de WebKit).
+ try{if(navigator.audioSession)navigator.audioSession.type=S.music?'ambient':'playback'}catch(e){}
+ if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;ac=new C();out=ac.createGain();out.connect(ac.createDynamicsCompressor()).connect(ac.destination)}
+ out.gain.value=S.music?2.2:1; // plus fort pour passer par-dessus la musique
  if(ac.state!=='running')ac.resume().catch(()=>{});
 }
 function tone(f,t,d,v,type='sine'){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(out);o.start(t);o.stop(t+d+.05)}
@@ -339,10 +343,10 @@ $('n-chrono').onclick=()=>{leave();tab('chrono')};$('n-train').onclick=()=>{leav
 document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 // Réglages communs à toute l'appli : chronos, séances et exercices
 const DELAYS=[10,5,4,3,0];
-function sets(){for(const k of['prep','warn']){$('s-'+k).value=S[k];document.querySelector(`[data-q=${k}]`).innerHTML=DELAYS.map(x=>`<button data-v="${x}" aria-pressed="${x===S[k]}">${x?x+' s':'Rien'}</button>`).join('')}$('s-loud').checked=S.loud}
+function sets(){for(const k of['prep','warn']){$('s-'+k).value=S[k];document.querySelector(`[data-q=${k}]`).innerHTML=DELAYS.map(x=>`<button data-v="${x}" aria-pressed="${x===S[k]}">${x?x+' s':'Rien'}</button>`).join('')}$('s-music').checked=S.music}
 for(const g of document.querySelectorAll('.gear'))g.onclick=()=>{sets();$('dset').showModal()};
 for(const q of document.querySelectorAll('.qs'))q.onclick=e=>{const b=e.target.closest('button');if(b){S[q.dataset.q]=+b.dataset.v;sets();store()}};
-$('dset').onchange=()=>{S.prep=Math.min(300,digits('s-prep'));S.warn=Math.min(300,digits('s-warn'));S.loud=$('s-loud').checked;sets();store()};
+$('dset').onchange=()=>{S.prep=Math.min(300,digits('s-prep'));S.warn=Math.min(300,digits('s-warn'));S.music=$('s-music').checked;sets();store()};
 addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-s]');if(b)play(b.dataset.s)});
 const list=()=>S.sets[S.mode],find=()=>list().findIndex(p=>p.name.toLowerCase()===$('name').value.trim().toLowerCase());
 // Chronos enregistrés : « Démarrer » lance, toucher la ligne ouvre la modification
